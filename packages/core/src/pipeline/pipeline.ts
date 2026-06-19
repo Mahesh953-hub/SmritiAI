@@ -4,22 +4,38 @@ import { defaultPipelineStages } from "./stages.js";
 export class SmritiPipeline {
   constructor(private readonly stages: PipelineStageHandler[] = defaultPipelineStages) {}
 
-  async run(input: PipelineInput): Promise<PipelineContext> {
+  async run(
+    input: PipelineInput,
+    onEvent?: (event: PipelineEvent) => void | Promise<void>
+  ): Promise<PipelineContext> {
     let context = createInitialContext(input);
-    context = emit(context, {
+
+    const handleEvent = async (event: PipelineEvent) => {
+      context = emit(context, event);
+      if (onEvent) {
+        await onEvent(event);
+      }
+    };
+
+    await handleEvent({
       event: "pipeline_start",
       data: { requestId: input.requestId, timestamp: input.timestamp }
     });
 
     for (const stage of this.stages) {
-      context = await stage.run(context);
-      context = emitStageEvent(context, stage.stage);
+      context = await stage.run(context, handleEvent);
+      const stageEvent = getStageEvent(context, stage.stage);
+      if (stageEvent !== null) {
+        await handleEvent(stageEvent);
+      }
     }
 
-    return emit(context, {
+    await handleEvent({
       event: "pipeline_end",
       data: { tokensIn: context.inputTokens, tokensOut: 0, totalLatencyMs: 0, cacheHit: false }
     });
+
+    return context;
   }
 }
 
@@ -48,29 +64,29 @@ function emit(context: PipelineContext, event: PipelineEvent): PipelineContext {
   return { ...context, emittedEvents: [...context.emittedEvents, event] };
 }
 
-function emitStageEvent(context: PipelineContext, stage: string): PipelineContext {
+function getStageEvent(context: PipelineContext, stage: string): PipelineEvent | null {
   if (stage === "MemoryRetriever") {
-    return emit(context, { event: "memory_retrieved", data: { count: 0, chunks: [] } });
+    return { event: "memory_retrieved", data: { count: 0, chunks: [] } };
   }
 
   if (stage === "SkillResolver") {
-    return emit(context, {
+    return {
       event: "skills_resolved",
       data: { active: context.activeSkills, deactivated: context.deactivatedSkills }
-    });
+    };
   }
 
   if (stage === "TokenBudgetManager") {
-    return emit(context, { event: "token_budget", data: context.tokenBudget });
+    return { event: "token_budget", data: context.tokenBudget };
   }
 
   if (stage === "ModelRouter") {
-    return emit(context, { event: "stream_start", data: {} });
+    return { event: "stream_start", data: {} };
   }
 
   if (stage === "MemoryWriter") {
-    return emit(context, { event: "memory_written", data: { count: 0, importanceScore: 0 } });
+    return { event: "memory_written", data: { count: 0, importanceScore: 0 } };
   }
 
-  return context;
+  return null;
 }

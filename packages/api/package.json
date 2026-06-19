@@ -14,11 +14,15 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.14.1",
+    "@smriti/auth": "workspace:^",
     "@smriti/core": "workspace:*",
+    "@smriti/db": "workspace:^",
+    "@smriti/skills": "workspace:^",
+    "drizzle-orm": "^0.43.1",
     "hono": "^4.7.7"
   },
   "devDependencies": {
-    "tsx": "^4.19.3",
-    "@types/node": "^22.14.0"
+    "@types/node": "^22.14.0",
+    "tsx": "^4.19.3"
   }
 }

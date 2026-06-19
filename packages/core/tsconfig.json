@@ -2,7 +2,11 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src"
+    "rootDir": "src",
+    "paths": {
+      "@smriti/core": ["./src/index.ts"],
+      "@smriti/core/*": ["./src/*"]
+    }
   },
   "include": ["src/**/*.ts"]
 }

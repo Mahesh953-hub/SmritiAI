@@ -69,9 +69,21 @@ importers:
       '@hono/node-server':
         specifier: ^1.14.1
         version: 1.19.14(hono@4.12.26)
+      '@smriti/auth':
+        specifier: workspace:^
+        version: link:../auth
       '@smriti/core':
         specifier: workspace:*
         version: link:../core
+      '@smriti/db':
+        specifier: workspace:^
+        version: link:../db
+      '@smriti/skills':
+        specifier: workspace:^
+        version: link:../skills
+      drizzle-orm:
+        specifier: ^0.43.1
+        version: 0.43.1(postgres@3.4.9)
       hono:
         specifier: ^4.7.7
         version: 4.12.26
@@ -100,6 +112,22 @@ importers:
         version: 3.2.6(@types/node@22.19.21)(tsx@4.22.4)
 
   packages/core:
+    dependencies:
+      '@smriti/auth':
+        specifier: workspace:^
+        version: link:../auth
+      '@smriti/db':
+        specifier: workspace:^
+        version: link:../db
+      '@smriti/memory':
+        specifier: workspace:^
+        version: link:../memory
+      '@smriti/skills':
+        specifier: workspace:^
+        version: link:../skills
+      drizzle-orm:
+        specifier: ^0.43.1
+        version: 0.43.1(postgres@3.4.9)
     devDependencies:
       vitest:
         specifier: ^3.1.1
@@ -109,7 +137,10 @@ importers:
     dependencies:
       drizzle-orm:
         specifier: ^0.43.1
-        version: 0.43.1
+        version: 0.43.1(postgres@3.4.9)
+      postgres:
+        specifier: ^3.4.9
+        version: 3.4.9
     devDependencies:
       vitest:
         specifier: ^3.1.1
@@ -1414,6 +1445,10 @@ packages:
     resolution: {integrity: sha512-FfR8sjd4em2T6fb3I2MwAJU7HWVMr9zba+enmQeeWFfCbm+UOC/0X4DS8XtpUTMwWMGbjKYP7xjfNekzyGmB3A==}
     engines: {node: ^10 || ^12 || >=14}
 
+  postgres@3.4.9:
+    resolution: {integrity: sha512-GD3qdB0x1z9xgFI6cdRD6xu2Sp2WCOEoe3mtnyB5Ee0XrrL5Pe+e4CCnJrRMnL1zYtRDZmQQVbvOttLnKDLnaw==}
+    engines: {node: '>=12'}
+
   react-dom@19.2.7:
     resolution: {integrity: sha512-t0BRVXvbiE/o20Hfw669rLbMCDWtYZLvmJigy2f0MxsXF+71pxhR3xOkspmsO8h3ZlNzyibAmtCa3l4lYKk6gQ==}
     peerDependencies:
@@ -2251,7 +2286,9 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.22.4
 
-  drizzle-orm@0.43.1: {}
+  drizzle-orm@0.43.1(postgres@3.4.9):
+    optionalDependencies:
+      postgres: 3.4.9
 
   es-module-lexer@1.7.0: {}
 
@@ -2461,6 +2498,8 @@ snapshots:
       nanoid: 3.3.13
       picocolors: 1.1.1
       source-map-js: 1.2.1
+
+  postgres@3.4.9: {}
 
   react-dom@19.2.7(react@19.2.7):
     dependencies:

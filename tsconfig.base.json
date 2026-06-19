@@ -17,13 +17,6 @@
     "esModuleInterop": true,
     "declaration": true,
     "declarationMap": true,
-    "sourceMap": true,
-    "baseUrl": ".",
-    "paths": {
-      "@smriti/core": ["packages/core/src/index.ts"],
-      "@smriti/core/*": ["packages/core/src/*"],
-      "@smriti/api": ["packages/api/src/index.ts"],
-      "@smriti/*": ["packages/*/src/index.ts"]
-    }
+    "sourceMap": true
   }
 }

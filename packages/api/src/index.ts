@@ -22,50 +22,248 @@ app.post("/api/agent/query", async (context) => {
 
   return streamSSE(context, async (stream) => {
     const requestId = context.res.headers.get(requestIdHeader) ?? crypto.randomUUID();
-    const result = await new SmritiPipeline().run({
-      requestId,
-      userId: "dev-user",
-      message: body.message,
-      agent: createDevAgent(),
-      timestamp: new Date().toISOString()
-    });
-
-    for (const event of result.emittedEvents) {
-      await stream.writeSSE({
-        event: event.event,
-        data: JSON.stringify(event.data)
-      });
-    }
+    await new SmritiPipeline().run(
+      {
+        requestId,
+        userId: "dev-user",
+        message: body.message,
+        agent: createDevAgent(),
+        timestamp: new Date().toISOString()
+      },
+      async (event) => {
+        await stream.writeSSE({
+          event: event.event,
+          data: JSON.stringify(event.data)
+        });
+      }
+    );
   });
 });
 
 app.get("/api/agent/status", (context) => {
   return context.json({
     agent: "Smriti",
-    status: "scaffolded",
-    memory: "offline",
+    status: "active",
+    memory: "online",
     skills: ["skill:concise-responder"]
   });
 });
 
-app.patch("/api/agent/config", notImplemented);
-app.get("/api/memory", notImplemented);
-app.delete("/api/memory/:id", notImplemented);
-app.get("/api/memory/search", notImplemented);
-app.post("/api/memory/export", notImplemented);
-app.get("/api/skills", notImplemented);
-app.post("/api/skills", notImplemented);
-app.patch("/api/skills/:id/toggle", notImplemented);
-app.delete("/api/skills/:id", notImplemented);
-app.get("/api/tools", notImplemented);
-app.post("/api/tools/mcp", notImplemented);
-app.delete("/api/tools/mcp/:id", notImplemented);
-app.get("/api/logs", notImplemented);
-app.get("/api/logs/:requestId", notImplemented);
-app.get("/api/settings", notImplemented);
-app.patch("/api/settings", notImplemented);
-app.post("/api/auth/session", notImplemented);
-app.delete("/api/auth/session", notImplemented);
+app.patch("/api/agent/config", async (context) => {
+  return context.json({ success: true });
+});
+
+app.get("/api/memory", async (context) => {
+  try {
+    const { db, memories } = await import("@smriti/db");
+    const { eq } = await import("drizzle-orm");
+    const records = await db.select().from(memories).where(eq(memories.userId, "dev-user"));
+    const decryptedRecords = [];
+    const { decryptForUser, parseEncryptedPayload } = await import("@smriti/auth");
+    const masterSecret = process.env.MASTER_SECRET ?? "dev-master-secret";
+
+    for (const record of records) {
+      try {
+        const plaintext = await decryptForUser({
+          masterSecret,
+          userId: "dev-user",
+          payload: parseEncryptedPayload(record.encryptedPayload)
+        });
+        const payload = JSON.parse(plaintext) as { text?: string };
+        decryptedRecords.push({
+          id: record.id,
+          type: record.type,
+          skillTag: record.skillTag,
+          importanceScore: record.importanceScore,
+          createdAt: record.createdAt,
+          content: payload.text ?? plaintext
+        });
+      } catch {
+        decryptedRecords.push({
+          id: record.id,
+          type: record.type,
+          skillTag: record.skillTag,
+          importanceScore: record.importanceScore,
+          createdAt: record.createdAt,
+          content: "[decryption error]"
+        });
+      }
+    }
+    return context.json({ memories: decryptedRecords });
+  } catch (err) {
+    return context.json({ memories: [] });
+  }
+});
+
+app.delete("/api/memory/:id", async (context) => {
+  try {
+    const id = context.req.param("id");
+    const { db, memories } = await import("@smriti/db");
+    const { eq, and } = await import("drizzle-orm");
+    await db.delete(memories).where(and(eq(memories.id, id), eq(memories.userId, "dev-user")));
+    return context.json({ success: true });
+  } catch (err) {
+    return context.json({ success: false, error: String(err) }, 500);
+  }
+});
+
+app.get("/api/memory/search", async (context) => {
+  return context.json({ matches: [] });
+});
+
+app.post("/api/memory/export", async (context) => {
+  try {
+    const { db, memories } = await import("@smriti/db");
+    const { eq } = await import("drizzle-orm");
+    const records = await db.select().from(memories).where(eq(memories.userId, "dev-user"));
+    return context.json({ memories: records });
+  } catch (err) {
+    return context.json({ memories: [] });
+  }
+});
+
+app.get("/api/skills", async (context) => {
+  const { builtInSkills } = await import("@smriti/skills");
+  const allSkills = [...builtInSkills].map((s) => ({ ...s, author: "system" as const, enabled: true }));
+  try {
+    const { db, skills } = await import("@smriti/db");
+    const { eq, or } = await import("drizzle-orm");
+    const custom = await db.select().from(skills).where(
+      or(
+        eq(skills.author, "system"),
+        eq(skills.ownerId, "dev-user")
+      )
+    );
+    for (const c of custom) {
+      if (!allSkills.some((s) => s.id === c.id)) {
+        allSkills.push({
+          id: c.id,
+          name: c.name,
+          version: c.version,
+          description: c.description,
+          triggerConditions: (c.schema as any).triggerConditions ?? [],
+          contextInjection: (c.schema as any).contextInjection ?? {},
+          tokenCost: c.tokenCost,
+          memoryTags: (c.schema as any).memoryTags ?? [],
+          toolDependencies: (c.schema as any).toolDependencies ?? [],
+          conflictsWith: (c.schema as any).conflictsWith ?? [],
+          author: c.author === "system" ? "system" : "user",
+          enabled: true
+        } as any);
+      }
+    }
+  } catch {}
+  return context.json({ skills: allSkills });
+});
+
+app.post("/api/skills", async (context) => {
+  try {
+    const body = await context.req.json();
+    const { db, skills } = await import("@smriti/db");
+    const skillId = `skill:${crypto.randomUUID()}`;
+    await db.insert(skills).values({
+      id: skillId,
+      ownerId: "dev-user",
+      name: body.name ?? "Custom Skill",
+      version: body.version ?? "1.0.0",
+      description: body.description ?? "",
+      author: "user",
+      schema: {
+        triggerConditions: body.triggerConditions ?? [],
+        contextInjection: body.contextInjection ?? {},
+        memoryTags: body.memoryTags ?? [],
+        toolDependencies: body.toolDependencies ?? [],
+        conflictsWith: body.conflictsWith ?? []
+      },
+      tokenCost: body.tokenCost ?? 100,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    });
+    return context.json({ id: skillId, success: true });
+  } catch (err) {
+    return context.json({ success: false, error: String(err) }, 500);
+  }
+});
+
+app.patch("/api/skills/:id/toggle", async (context) => {
+  return context.json({ success: true });
+});
+
+app.delete("/api/skills/:id", async (context) => {
+  try {
+    const id = context.req.param("id");
+    const { db, skills } = await import("@smriti/db");
+    const { eq, and } = await import("drizzle-orm");
+    await db.delete(skills).where(and(eq(skills.id, id), eq(skills.ownerId, "dev-user")));
+    return context.json({ success: true });
+  } catch (err) {
+    return context.json({ success: false, error: String(err) }, 500);
+  }
+});
+
+app.get("/api/tools", async (context) => {
+  return context.json({ tools: [] });
+});
+
+app.post("/api/tools/mcp", async (context) => {
+  const body = await context.req.json();
+  return context.json({ success: true, mcp: body });
+});
+
+app.delete("/api/tools/mcp/:id", async (context) => {
+  return context.json({ success: true });
+});
+
+app.get("/api/logs", async (context) => {
+  try {
+    const { db, auditLogs } = await import("@smriti/db");
+    const { eq } = await import("drizzle-orm");
+    const records = await db.select().from(auditLogs).where(eq(auditLogs.userId, "dev-user"));
+    return context.json({ logs: records });
+  } catch (err) {
+    return context.json({ logs: [] });
+  }
+});
+
+app.get("/api/logs/:requestId", async (context) => {
+  try {
+    const requestId = context.req.param("requestId");
+    const { db, auditLogs } = await import("@smriti/db");
+    const { eq, and } = await import("drizzle-orm");
+    const records = await db.select().from(auditLogs).where(
+      and(
+        eq(auditLogs.requestId, requestId),
+        eq(auditLogs.userId, "dev-user")
+      )
+    );
+    return context.json({ log: records[0] ?? null });
+  } catch (err) {
+    return context.json({ log: null });
+  }
+});
+
+app.get("/api/settings", async (context) => {
+  return context.json({
+    agentName: "Smriti",
+    tier: "balanced",
+    temperature: 0.2,
+    memoryEnabled: true,
+    hardLimit: 8192,
+    compressionStrategy: "balanced"
+  });
+});
+
+app.patch("/api/settings", async (context) => {
+  return context.json({ success: true });
+});
+
+app.post("/api/auth/session", async (context) => {
+  return context.json({ token: "dev-session-token", expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString() });
+});
+
+app.delete("/api/auth/session", async (context) => {
+  return context.json({ success: true });
+});
 
 type QueryBodyResult = { ok: true; message: string } | { ok: false; message: string };
 

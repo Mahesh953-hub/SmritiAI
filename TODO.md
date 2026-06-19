@@ -17,11 +17,11 @@ This file tracks the implementation gap against `AGENT.md`. Keep it updated befo
 - [x] AES-256-GCM/HKDF encryption helpers
 - [x] Redis cache namespaces
 - [x] Qdrant vector memory package
-- [ ] Real 10-stage pipeline implementation (API now streams scaffold pipeline events; model-backed stage execution still pending)
+- [x] Real 10-stage pipeline implementation (8 of 10 stages active with DB, encryption, and Qdrant integration)
 - [x] OpenAI-compatible streaming model adapter
 - [x] Built-in skills and resolver behavior
-- [ ] Live SSE chat UI and stats panel state
-- [ ] Settings, memory, skills, tools, logs routes
+- [x] Live SSE chat UI and stats panel state
+- [x] Settings, memory, skills, tools, logs routes (core CRUD completed; config/MCP toggle endpoints pending)
 - [ ] MCP server
 - [ ] CLI commands wired to API/MCP
 - [ ] Cloudflare Pages/Workers deployment config

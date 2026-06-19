@@ -24,5 +24,5 @@ export interface PipelineContext extends PipelineInput {
 
 export interface PipelineStageHandler {
   readonly stage: string;
-  run(context: PipelineContext): Promise<PipelineContext>;
+  run(context: PipelineContext, onEvent: (event: PipelineEvent) => void | Promise<void>): Promise<PipelineContext>;
 }
