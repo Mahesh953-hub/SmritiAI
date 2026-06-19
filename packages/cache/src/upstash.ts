@@ -48,6 +48,57 @@ export class UpstashCache {
     await this.command<number>(["DEL", key]);
   }
 
+  async checkRateLimit(
+    userId: string,
+    endpoint: string,
+    maxTokens: number,
+    refillRatePerSecond: number,
+    now: number = Date.now()
+  ): Promise<{ allowed: boolean; remaining: number; resetMs: number }> {
+    const key = `${userId}:${endpoint}`;
+    interface BucketState {
+      tokens: number;
+      lastRefilled: number;
+    }
+    const state = await this.getJson<BucketState>("rate_limit", key);
+    if (!state) {
+      const newState: BucketState = {
+        tokens: maxTokens - 1,
+        lastRefilled: now
+      };
+      await this.setJson("rate_limit", key, newState, { ttlSeconds: 3600 });
+      return {
+        allowed: true,
+        remaining: maxTokens - 1,
+        resetMs: Math.ceil(now + (1 / refillRatePerSecond) * 1000)
+      };
+    }
+
+    const elapsedSeconds = Math.max(0, (now - state.lastRefilled) / 1000);
+    const refilledTokens = state.tokens + elapsedSeconds * refillRatePerSecond;
+    const currentTokens = Math.min(maxTokens, refilledTokens);
+
+    if (currentTokens < 1) {
+      const resetTime = Math.ceil(state.lastRefilled + ((maxTokens - state.tokens) / refillRatePerSecond) * 1000);
+      return {
+        allowed: false,
+        remaining: 0,
+        resetMs: resetTime
+      };
+    }
+
+    const updatedState: BucketState = {
+      tokens: currentTokens - 1,
+      lastRefilled: now
+    };
+    await this.setJson("rate_limit", key, updatedState, { ttlSeconds: 3600 });
+    return {
+      allowed: true,
+      remaining: Math.floor(currentTokens - 1),
+      resetMs: Math.ceil(now + ((maxTokens - (currentTokens - 1)) / refillRatePerSecond) * 1000)
+    };
+  }
+
   private async command<T>(command: string[]): Promise<T> {
     const response = await this.fetcher(trimTrailingSlash(this.config.url), {
       method: "POST",

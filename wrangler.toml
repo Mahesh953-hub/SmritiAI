@@ -1,0 +1,24 @@
+# Wrangler configuration for SmritiAI Edge Deployment
+
+name = "smriti-api"
+main = "packages/api/src/index.ts"
+compatibility_date = "2024-04-03"
+compatibility_flags = [ "nodejs_compat" ]
+
+[vars]
+NODE_ENV = "production"
+
+# Note: Secret credentials (DATABASE_URL, QDRANT_URL, QDRANT_API_KEY, 
+# UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, MASTER_SECRET, 
+# CLERK_SECRET_KEY) must be set using 'wrangler secret put <KEY>'
+# or bound in the Cloudflare dashboard.
+
+# Optional Hyperdrive binding configuration for serverless database connection pooling
+# [[hyperdrive]]
+# binding = "HYPERDRIVE"
+# id = "your-hyperdrive-id-here"
+
+# Web App Cloudflare Pages config
+# Project Name: smriti-web
+# Build Command: corepack pnpm build
+# Build Output Directory: apps/web/.next

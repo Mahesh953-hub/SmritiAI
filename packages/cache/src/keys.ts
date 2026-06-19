@@ -1,4 +1,4 @@
-export type CacheNamespace = "prompt_cache" | "embedding_cache" | "session_cache";
+export type CacheNamespace = "prompt_cache" | "embedding_cache" | "session_cache" | "rate_limit";
 
 export async function createCacheKey(namespace: CacheNamespace, value: string): Promise<string> {
   const hash = await sha256Hex(value);
@@ -6,7 +6,7 @@ export async function createCacheKey(namespace: CacheNamespace, value: string): 
 }
 
 export function assertCacheNamespace(value: string): asserts value is CacheNamespace {
-  if (value !== "prompt_cache" && value !== "embedding_cache" && value !== "session_cache") {
+  if (value !== "prompt_cache" && value !== "embedding_cache" && value !== "session_cache" && value !== "rate_limit") {
     throw new Error(`Unknown cache namespace: ${value}`);
   }
 }

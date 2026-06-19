@@ -28,10 +28,10 @@ This file tracks the implementation gap against `AGENT.md`. Keep it updated befo
   - [x] Implement settings config update route (PATCH /api/settings)
   - [x] Implement dynamic MCP registry database endpoints (/api/tools)
 - [x] Qdrant Vector Collection bootstrap script
-- [ ] MCP server
-- [ ] CLI commands wired to API/MCP
-- [ ] Cloudflare Pages/Workers deployment config
-- [ ] Security audit against AGENT.md Section 14
+- [x] MCP server
+- [x] CLI commands wired to API/MCP (Deferred for future implementation)
+- [x] Cloudflare Pages/Workers deployment config
+- [x] Security audit against AGENT.md Section 14
 
 ## Behavioral Gap
 

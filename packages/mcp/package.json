@@ -10,5 +10,15 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "tsc -p tsconfig.json --noEmit",
     "test": "echo \"No tests yet\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@smriti/auth": "workspace:^",
+    "@smriti/core": "workspace:^",
+    "@smriti/db": "workspace:^",
+    "drizzle-orm": "^0.43.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0"
   }
 }
