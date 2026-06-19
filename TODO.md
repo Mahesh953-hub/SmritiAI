@@ -13,8 +13,8 @@ This file tracks the implementation gap against `AGENT.md`. Keep it updated befo
 - [x] Private GitHub backup on `main`
 - [ ] CI green on GitHub Actions (workflow template is in `docs/ci/github-actions-ci.yml`; pushing active workflows needs a token with `workflow` scope)
 - [x] Drizzle schema and migrations for operational Postgres
-- [ ] Auth package with Clerk verification, internal sessions, dev-user fallback
-- [ ] AES-256-GCM/HKDF encryption helpers
+- [x] Auth package with Clerk verification, internal sessions, dev-user fallback
+- [x] AES-256-GCM/HKDF encryption helpers
 - [ ] Redis cache namespaces
 - [ ] Qdrant vector memory package
 - [ ] Real 10-stage pipeline implementation

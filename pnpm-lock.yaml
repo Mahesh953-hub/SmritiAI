@@ -83,7 +83,15 @@ importers:
         specifier: ^4.19.3
         version: 4.22.4
 
-  packages/auth: {}
+  packages/auth:
+    dependencies:
+      jose:
+        specifier: ^5.10.0
+        version: 5.10.0
+    devDependencies:
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.6(@types/node@22.19.21)(tsx@4.22.4)
 
   packages/cache: {}
 
@@ -1316,6 +1324,9 @@ packages:
     resolution: {integrity: sha512-uyZtpnYxM9CmQ7QsQknM4zN8EftNqhON1qYeIKM0Se67CCEe2c44xyGURwB0axX2fBDu1dqHrHAc1hmNT8ITkw==}
     engines: {node: '>=16.9.0'}
 
+  jose@5.10.0:
+    resolution: {integrity: sha512-s+3Al/p9g32Iq+oqXxkW//7jk2Vig6FF1CFqzVXoTUXt2qz89YWbL+OwS17NFYEvxC35n0FKeGO2LGYSxeM2Gg==}
+
   js-tokens@9.0.1:
     resolution: {integrity: sha512-mxa9E9ITFOt0ban3j6L5MpjwegGz6lBQmM1IJkWeBZGcMxto50+eWdjC/52xDbS2vy0k7vIMK0Fe2wfL9OQSpQ==}
 
@@ -2367,6 +2378,8 @@ snapshots:
       resolve-pkg-maps: 1.0.0
 
   hono@4.12.26: {}
+
+  jose@5.10.0: {}
 
   js-tokens@9.0.1: {}
 
