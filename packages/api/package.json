@@ -17,6 +17,7 @@
     "@smriti/auth": "workspace:^",
     "@smriti/core": "workspace:*",
     "@smriti/db": "workspace:^",
+    "@smriti/memory": "workspace:^",
     "@smriti/skills": "workspace:^",
     "drizzle-orm": "^0.43.1",
     "hono": "^4.7.7"

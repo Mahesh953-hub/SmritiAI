@@ -78,6 +78,9 @@ importers:
       '@smriti/db':
         specifier: workspace:^
         version: link:../db
+      '@smriti/memory':
+        specifier: workspace:^
+        version: link:../memory
       '@smriti/skills':
         specifier: workspace:^
         version: link:../skills

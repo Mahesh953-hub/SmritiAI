@@ -21,6 +21,29 @@ export class QdrantMemoryClient {
     this.fetcher = config.fetcher ?? fetch;
   }
 
+  async bootstrap(vectorSize = 1536): Promise<void> {
+    const checkResponse = await this.request(`/collections/${this.config.collection}`, {
+      method: "GET"
+    });
+    if (checkResponse.ok) {
+      return;
+    }
+
+    const response = await this.request(`/collections/${this.config.collection}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        vectors: {
+          size: vectorSize,
+          distance: "Cosine"
+        }
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Qdrant collection creation failed with status ${response.status}.`);
+    }
+  }
+
   async upsert(point: VectorMemoryPoint): Promise<void> {
     const response = await this.request(`/collections/${this.config.collection}/points?wait=true`, {
       method: "PUT",

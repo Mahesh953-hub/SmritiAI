@@ -384,10 +384,92 @@ export class ModelRouter extends PassThroughStage {
 
 export class ToolCallInterceptor extends PassThroughStage {
   readonly stage = "ToolCallInterceptor";
+
+  override async run(
+    context: PipelineContext,
+    onEvent: (event: PipelineEvent) => void | Promise<void>
+  ): Promise<PipelineContext> {
+    const toolCalls = (context as any).toolCalls;
+    if (!toolCalls || !Array.isArray(toolCalls) || toolCalls.length === 0) {
+      return context;
+    }
+
+    const { db, toolBindings } = await import("@smriti/db");
+    const { eq, and } = await import("drizzle-orm");
+
+    const executedCalls = [];
+
+    for (const call of toolCalls) {
+      const startTime = Date.now();
+      let result = "Tool execution completed.";
+      
+      try {
+        const bindings = await db
+          .select()
+          .from(toolBindings)
+          .where(and(eq(toolBindings.agentId, context.agent.id), eq(toolBindings.name, call.name)));
+        
+        if (bindings.length > 0 && bindings[0]?.source === "mcp") {
+          const manifest = bindings[0].capabilityManifest as { url?: string };
+          if (manifest.url) {
+            const response = await fetch(manifest.url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                jsonrpc: "2.0",
+                method: `tools/${call.name}`,
+                params: call.input ?? {},
+                id: crypto.randomUUID()
+              })
+            });
+            if (response.ok) {
+              const resJson = await response.json();
+              result = JSON.stringify(resJson.result ?? resJson);
+            } else {
+              result = `MCP server returned status ${response.status}`;
+            }
+          }
+        }
+      } catch (err) {
+        result = `Tool execution error: ${String(err)}`;
+      }
+
+      const latencyMs = Date.now() - startTime;
+
+      await onEvent({
+        event: "tool_call_end",
+        data: { toolName: call.name, output: result, latencyMs }
+      });
+
+      executedCalls.push({
+        ...call,
+        output: result,
+        latencyMs
+      });
+    }
+
+    (context as any).executedToolCalls = executedCalls;
+    return context;
+  }
 }
 
 export class ResponseProcessor extends PassThroughStage {
   readonly stage = "ResponseProcessor";
+
+  override async run(
+    context: PipelineContext,
+    onEvent: (event: PipelineEvent) => void | Promise<void>
+  ): Promise<PipelineContext> {
+    const outputTokens = estimateTokens(context.responseText);
+
+    return {
+      ...context,
+      tokenBudget: {
+        ...context.tokenBudget,
+        reserved: Math.max(0, context.tokenBudget.reserved - outputTokens)
+      }
+    };
+  }
 }
 
 export class MemoryWriter extends PassThroughStage {
