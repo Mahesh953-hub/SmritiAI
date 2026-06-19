@@ -18,7 +18,7 @@ This file tracks the implementation gap against `AGENT.md`. Keep it updated befo
 - [x] Redis cache namespaces
 - [ ] Qdrant vector memory package
 - [ ] Real 10-stage pipeline implementation
-- [ ] OpenAI-compatible streaming model adapter
+- [x] OpenAI-compatible streaming model adapter
 - [ ] Built-in skills and resolver behavior
 - [ ] Live SSE chat UI and stats panel state
 - [ ] Settings, memory, skills, tools, logs routes
