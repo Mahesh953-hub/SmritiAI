@@ -15,7 +15,7 @@ This file tracks the implementation gap against `AGENT.md`. Keep it updated befo
 - [x] Drizzle schema and migrations for operational Postgres
 - [x] Auth package with Clerk verification, internal sessions, dev-user fallback
 - [x] AES-256-GCM/HKDF encryption helpers
-- [ ] Redis cache namespaces
+- [x] Redis cache namespaces
 - [ ] Qdrant vector memory package
 - [ ] Real 10-stage pipeline implementation
 - [ ] OpenAI-compatible streaming model adapter
