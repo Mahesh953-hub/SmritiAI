@@ -16,7 +16,7 @@ This file tracks the implementation gap against `AGENT.md`. Keep it updated befo
 - [x] Auth package with Clerk verification, internal sessions, dev-user fallback
 - [x] AES-256-GCM/HKDF encryption helpers
 - [x] Redis cache namespaces
-- [ ] Qdrant vector memory package
+- [x] Qdrant vector memory package
 - [ ] Real 10-stage pipeline implementation
 - [x] OpenAI-compatible streaming model adapter
 - [ ] Built-in skills and resolver behavior
