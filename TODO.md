@@ -17,7 +17,7 @@ This file tracks the implementation gap against `AGENT.md`. Keep it updated befo
 - [x] AES-256-GCM/HKDF encryption helpers
 - [x] Redis cache namespaces
 - [x] Qdrant vector memory package
-- [ ] Real 10-stage pipeline implementation
+- [ ] Real 10-stage pipeline implementation (API now streams scaffold pipeline events; model-backed stage execution still pending)
 - [x] OpenAI-compatible streaming model adapter
 - [x] Built-in skills and resolver behavior
 - [ ] Live SSE chat UI and stats panel state
