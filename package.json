@@ -1,0 +1,18 @@
+{
+  "name": "smriti-ai",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SmritiAI autonomous agent runtime monorepo.",
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "build": "corepack pnpm -r build",
+    "typecheck": "corepack pnpm -r typecheck",
+    "lint": "corepack pnpm -r lint",
+    "dev": "corepack pnpm --filter @smriti/web dev",
+    "api:dev": "corepack pnpm --filter @smriti/api dev",
+    "cli": "corepack pnpm --filter @smriti/cli start"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}
