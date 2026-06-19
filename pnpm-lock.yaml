@@ -93,7 +93,11 @@ importers:
         specifier: ^3.1.1
         version: 3.2.6(@types/node@22.19.21)(tsx@4.22.4)
 
-  packages/cache: {}
+  packages/cache:
+    devDependencies:
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.6(@types/node@22.19.21)(tsx@4.22.4)
 
   packages/core:
     devDependencies:
@@ -113,9 +117,21 @@ importers:
 
   packages/mcp: {}
 
-  packages/memory: {}
+  packages/memory:
+    devDependencies:
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.6(@types/node@22.19.21)(tsx@4.22.4)
 
-  packages/skills: {}
+  packages/skills:
+    dependencies:
+      '@smriti/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.6(@types/node@22.19.21)(tsx@4.22.4)
 
   packages/ui:
     dependencies:
