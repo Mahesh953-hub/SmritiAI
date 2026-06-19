@@ -12,7 +12,7 @@ This file tracks the implementation gap against `AGENT.md`. Keep it updated befo
 - [x] CLI command scaffold
 - [x] Private GitHub backup on `main`
 - [ ] CI green on GitHub Actions (workflow template is in `docs/ci/github-actions-ci.yml`; pushing active workflows needs a token with `workflow` scope)
-- [ ] Drizzle schema and migrations for operational Postgres
+- [x] Drizzle schema and migrations for operational Postgres
 - [ ] Auth package with Clerk verification, internal sessions, dev-user fallback
 - [ ] AES-256-GCM/HKDF encryption helpers
 - [ ] Redis cache namespaces

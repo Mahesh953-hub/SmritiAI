@@ -1,1 +1,1 @@
-export const dbPackageStatus = "scaffolded";
+export * from "./schema.js";
