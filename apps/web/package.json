@@ -7,7 +7,8 @@
     "build": "next build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "next lint",
-    "dev": "next dev"
+    "dev": "next dev",
+    "test": "echo \"No tests yet\""
   },
   "dependencies": {
     "@smriti/core": "workspace:*",

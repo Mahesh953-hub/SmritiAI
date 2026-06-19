@@ -10,9 +10,12 @@
     "lint": "corepack pnpm -r lint",
     "dev": "corepack pnpm --filter @smriti/web dev",
     "api:dev": "corepack pnpm --filter @smriti/api dev",
-    "cli": "corepack pnpm --filter @smriti/cli start"
+    "cli": "corepack pnpm --filter @smriti/cli start",
+    "test": "corepack pnpm -r test",
+    "check": "corepack pnpm typecheck && corepack pnpm test"
   },
   "devDependencies": {
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
   }
 }

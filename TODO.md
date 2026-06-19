@@ -1,0 +1,32 @@
+# SmritiAI TODO
+
+This file tracks the implementation gap against `AGENT.md`. Keep it updated before every phase commit.
+
+## Current Status
+
+- [x] Monorepo scaffold with pnpm workspaces
+- [x] Shared TypeScript base config
+- [x] Core runtime types and 10 named pipeline stages
+- [x] Hono API route skeleton and SSE placeholder
+- [x] Next.js agent-terminal UI shell
+- [x] CLI command scaffold
+- [x] Private GitHub backup on `main`
+- [ ] CI green on GitHub Actions (workflow template is in `docs/ci/github-actions-ci.yml`; pushing active workflows needs a token with `workflow` scope)
+- [ ] Drizzle schema and migrations for operational Postgres
+- [ ] Auth package with Clerk verification, internal sessions, dev-user fallback
+- [ ] AES-256-GCM/HKDF encryption helpers
+- [ ] Redis cache namespaces
+- [ ] Qdrant vector memory package
+- [ ] Real 10-stage pipeline implementation
+- [ ] OpenAI-compatible streaming model adapter
+- [ ] Built-in skills and resolver behavior
+- [ ] Live SSE chat UI and stats panel state
+- [ ] Settings, memory, skills, tools, logs routes
+- [ ] MCP server
+- [ ] CLI commands wired to API/MCP
+- [ ] Cloudflare Pages/Workers deployment config
+- [ ] Security audit against AGENT.md Section 14
+
+## Behavioral Gap
+
+The codebase currently matches the shape of `AGENT.md`, not the full behavior. The next implementation milestone is the persistence/security foundation: Drizzle schema, migrations, auth/session, and encryption.

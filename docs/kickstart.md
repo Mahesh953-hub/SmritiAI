@@ -17,20 +17,19 @@ This repository started from `AGENT.md`, which is the architectural source of tr
 
 ```bash
 corepack prepare pnpm@9.15.9 --activate
-pnpm install
-pnpm typecheck
-pnpm dev
+corepack pnpm install
+corepack pnpm typecheck
+corepack pnpm dev
 ```
 
 Run the API separately with:
 
 ```bash
-pnpm api:dev
+corepack pnpm api:dev
 ```
 
 ## Current limitations
 
-- Dependencies are declared but not installed in this workspace yet.
 - The API returns 501 for every subsystem except status and the query SSE placeholder.
 - The model router, auth exchange, database schemas, vector store, Redis cache, and real memory/skill implementations are not wired yet.
 - The web app is static scaffold UI only; it is not connected to the API stream yet.
