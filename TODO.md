@@ -11,8 +11,8 @@ This file tracks the implementation gap against `AGENT.md`. Keep it updated befo
 - [x] Next.js agent-terminal UI shell
 - [x] CLI command scaffold
 - [x] Private GitHub backup on `main`
-- [ ] CI green on GitHub Actions (workflow template is in `docs/ci/github-actions-ci.yml`; pushing active workflows needs a token with `workflow` scope)
-- [x] Drizzle schema and migrations for operational Postgres
+- [x] Active GitHub Actions CI in `.github/workflows/ci.yml` runs build, typecheck, and tests on pushes and pull requests to `main`
+- [x] Drizzle schema and migrations for operational Postgres; use `db:generate` followed by `db:migrate` as the standard workflow (`db:push` is a local prototyping escape hatch)
 - [x] Auth package with Clerk verification, internal sessions, dev-user fallback
 - [x] AES-256-GCM/HKDF encryption helpers
 - [x] Redis cache namespaces

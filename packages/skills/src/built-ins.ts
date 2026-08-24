@@ -1,4 +1,4 @@
-import type { Skill } from "@smriti/core";
+import type { Skill } from "@smriti/skill-types";
 
 export const builtInSkills = [
   {

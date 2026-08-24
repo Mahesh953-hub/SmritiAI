@@ -7,13 +7,13 @@ on:
     branches: [main]
 
 jobs:
-  check:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20.20.2
@@ -25,11 +25,17 @@ jobs:
       - name: Prepare pnpm
         run: corepack prepare pnpm@9.15.9 --activate
 
-      - name: Install
+      - name: Install dependencies
         run: corepack pnpm install --frozen-lockfile
 
-      - name: Typecheck
+      - name: Run build
+        run: corepack pnpm build
+
+      - name: Run typecheck
         run: corepack pnpm typecheck
 
-      - name: Test
+      - name: Run lint
+        run: corepack pnpm lint
+
+      - name: Run tests
         run: corepack pnpm test

@@ -1,3 +1,4 @@
+import type { Intent } from "@smriti/skill-types";
 import type { SmritiAgent } from "./agent.js";
 import type { PipelineEvent, RetrievedMemoryPreview, TokenBudgetSnapshot } from "./events.js";
 import type { NormalizedPayload } from "./model.js";
@@ -11,7 +12,7 @@ export interface PipelineInput {
 }
 
 export interface PipelineContext extends PipelineInput {
-  intent: "question" | "task" | "memory-op" | "skill-trigger" | "settings-op";
+  intent: Intent;
   inputTokens: number;
   retrievedMemories: RetrievedMemoryPreview[];
   activeSkills: string[];

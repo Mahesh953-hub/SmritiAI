@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { builtInSkills, resolveSkills } from "../index.js";
-import type { SkillBinding } from "@smriti/core";
+import type { SkillBinding } from "@smriti/skill-types";
 
 const bindings: SkillBinding[] = builtInSkills.map((skill, index) => ({
   skillId: skill.id,

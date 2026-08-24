@@ -18,7 +18,10 @@
     "@smriti/auth": "workspace:^",
     "@smriti/db": "workspace:^",
     "@smriti/memory": "workspace:^",
-    "@smriti/skills": "workspace:^",
+    "@smriti/skill-types": "workspace:*",
     "drizzle-orm": "^0.43.1"
+  },
+  "optionalDependencies": {
+    "@smriti/skills": "workspace:^"
   }
 }

@@ -5,7 +5,7 @@ import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
 import * as crypto from "crypto";
-import { SmritiPipeline, type PipelineEvent, type SmritiAgent } from "@smriti/core";
+import { isSafeMcpUrl, SmritiPipeline, type PipelineEvent, type SmritiAgent } from "@smriti/core";
 import {
   db,
   agents,
@@ -69,7 +69,9 @@ const ToggleSkillSchema = z.object({
 
 const CreateMcpToolSchema = z.object({
   name: z.string().min(1),
-  url: z.string().url()
+  url: z.string().url().refine(isSafeMcpUrl, {
+    message: "MCP server URL must be a public https:// address, not a private, loopback, or link-local host."
+  })
 }).strict();
 
 const UpdateSettingsSchema = z.object({
@@ -119,13 +121,22 @@ app.use("*", secureHeaders({
   contentSecurityPolicy: {
     defaultSrc: ["'none'"],
     frameAncestors: ["'none'"],
-  }
+  },
+  crossOriginResourcePolicy: "cross-origin"
 }));
 
 // CORS Middleware
 app.use("*", cors({
   origin: (origin) => {
-    if (process.env.NODE_ENV !== "production") return origin;
+    if (process.env.NODE_ENV !== "production") {
+      // For public preview hosts, the Vorflux proxy already injects
+      // Access-Control-Allow-Origin: *. If we also emit an origin header, the browser
+      // sees duplicate CORS headers and blocks the response. Omit our header for those
+      // hosts and let the proxy handle it. For localhost and other dev origins, emit the
+      // concrete origin so local testing works without the proxy.
+      if (origin.includes(".preview.us1.vorflux.com")) return undefined;
+      return origin;
+    }
     const allowed = process.env.ALLOWED_ORIGINS?.split(",") ?? [];
     return allowed.includes(origin) ? origin : null;
   },
@@ -300,36 +311,51 @@ app.use("/api/*", async (context, next) => {
   }
 
   const authHeader = context.req.header("Authorization");
-  const token = authHeader && authHeader.startsWith("Bearer ") ? authHeader.substring(7) : null;
+  let token = authHeader && authHeader.startsWith("Bearer ") ? authHeader.substring(7) : null;
 
   const clerkConfig = getClerkConfig();
 
-  let userId: string;
+  let userId: string | undefined;
+
   if (token && !token.includes(".")) {
     // Session token authentication
     const tokenHash = await hashSessionToken(token);
     const sessionList = await db.select().from(internalSessions).where(eq(internalSessions.tokenHash, tokenHash));
     const session = sessionList[0];
-    if (!session || session.status !== "active" || session.expiresAt.getTime() <= Date.now()) {
+    if (session && session.status === "active" && session.expiresAt.getTime() > Date.now()) {
+      userId = session.userId;
+    } else if (process.env.NODE_ENV !== "production") {
+      // Dev/preview: an unknown dotless bearer token (e.g., injected by a preview proxy) is not
+      // treated as a valid session. Fall through to identity resolution so local/preview testing
+      // can still use the dev fallback or a valid Clerk JWT.
+      token = null;
+    } else {
       return context.json({ error: { code: "UNAUTHORIZED", message: "Session token is invalid or expired." } }, 401);
     }
-    userId = session.userId;
-  } else {
-    // Clerk / JWT authentication
+  }
+
+  if (userId === undefined) {
+    // Clerk / JWT authentication, or dev fallback when no token is present
     try {
       const identity = await verifyIdentity(token, clerkConfig);
       let userList = await db.select().from(users).where(eq(users.clerkUserId, identity.subject));
       let user = userList[0];
       if (!user) {
         const newUserId = identity.subject === DEV_USER_ID ? DEV_USER_ID : crypto.randomUUID();
-        const [inserted] = await db.insert(users).values({
-          id: newUserId,
-          clerkUserId: identity.subject,
-          isOwner: identity.subject === DEV_USER_ID || identity.subject === process.env.OWNER_USER_ID,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        }).returning();
-        user = inserted!;
+        const existingById = newUserId === DEV_USER_ID
+          ? await db.select().from(users).where(eq(users.id, newUserId))
+          : [];
+        user = existingById[0];
+        if (!user) {
+          const [inserted] = await db.insert(users).values({
+            id: newUserId,
+            clerkUserId: identity.subject,
+            isOwner: identity.subject === DEV_USER_ID || identity.subject === process.env.OWNER_USER_ID,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          }).returning();
+          user = inserted!;
+        }
       }
       userId = user.id;
     } catch (err) {
@@ -792,14 +818,20 @@ app.post("/api/auth/session", async (context) => {
     let user = userList[0];
     if (!user) {
       const newUserId = identity.subject === DEV_USER_ID ? DEV_USER_ID : crypto.randomUUID();
-      const [inserted] = await db.insert(users).values({
-        id: newUserId,
-        clerkUserId: identity.subject,
-        isOwner: identity.subject === DEV_USER_ID || identity.subject === process.env.OWNER_USER_ID,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }).returning();
-      user = inserted!;
+      const existingById = newUserId === DEV_USER_ID
+        ? await db.select().from(users).where(eq(users.id, newUserId))
+        : [];
+      user = existingById[0];
+      if (!user) {
+        const [inserted] = await db.insert(users).values({
+          id: newUserId,
+          clerkUserId: identity.subject,
+          isOwner: identity.subject === DEV_USER_ID || identity.subject === process.env.OWNER_USER_ID,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }).returning();
+        user = inserted!;
+      }
     }
 
     const sessionToken = await createInternalSessionToken();

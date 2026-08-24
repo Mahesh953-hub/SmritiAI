@@ -1,6 +1,48 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@smriti/db", () => {
+  const query = {
+    from: () => query,
+    where: () => Promise.resolve([])
+  };
+
+  return {
+    db: {
+      select: () => query,
+      insert: () => ({ values: () => Promise.resolve(undefined) })
+    },
+    memories: {},
+    skills: {},
+    toolBindings: {},
+    modelConfigs: {},
+    auditLogs: {}
+  };
+});
+
+vi.mock("@smriti/skills", () => {
+  const builtInSkills = [
+    {
+      id: "skill:concise-responder",
+      name: "Concise responder",
+      description: "Respond concisely.",
+      tokenCost: 100,
+      contextInjection: { stage: "PromptAssembler" as const, payload: {} }
+    }
+  ];
+
+  return {
+    builtInSkills,
+    resolveSkills: ({ bindings }: { bindings: Array<{ skillId: string; enabled: boolean }> }) => ({
+      active: bindings
+        .filter((binding) => binding.enabled)
+        .flatMap((binding) => builtInSkills.filter((skill) => skill.id === binding.skillId)),
+      deactivated: []
+    })
+  };
+});
+
 import { SmritiPipeline } from "../pipeline.js";
-import type { PipelineInput, SmritiAgent } from "../../types/index.js";
+import type { PipelineEvent, PipelineInput, SmritiAgent } from "../../types/index.js";
 
 const agent: SmritiAgent = {
   id: "agent-1",
@@ -47,18 +89,27 @@ function input(message: string): PipelineInput {
 }
 
 describe("SmritiPipeline scaffold", () => {
-  it("preserves the required event order for a basic query", async () => {
+  it("emits each stage event once and streams every mock token in order", async () => {
     const result = await new SmritiPipeline().run(input("Hi"));
+    const eventTypes = result.emittedEvents.map((event) => event.event);
 
-    expect(result.emittedEvents.map((event) => event.event)).toEqual([
+    expect(eventTypes).toEqual([
       "pipeline_start",
       "memory_retrieved",
       "skills_resolved",
       "token_budget",
       "stream_start",
+      ...Array.from({ length: "Mock response.".length }, () => "token"),
       "memory_written",
       "pipeline_end"
     ]);
+    expect(eventTypes.filter((event) => event === "token")).toHaveLength("Mock response.".length);
+
+    const pipelineEnd = result.emittedEvents.find(
+      (event): event is Extract<PipelineEvent, { event: "pipeline_end" }> => event.event === "pipeline_end"
+    );
+    expect(pipelineEnd?.data.tokensOut).toBeGreaterThan(0);
+    expect(pipelineEnd?.data.totalLatencyMs).toBeGreaterThanOrEqual(0);
   });
 
   it("classifies explicit memory operations", async () => {

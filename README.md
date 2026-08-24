@@ -92,7 +92,13 @@ services:
    UPSTASH_REDIS_REST_URL=http://localhost:6379
    # Add auth variables
    ```
-3. Start Hono API and Next.js app using PM2:
+3. Apply database migrations. When the schema changes, generate a new migration first; then apply pending migrations:
+   ```bash
+   corepack pnpm --filter @smriti/db db:generate
+   corepack pnpm --filter @smriti/db db:migrate
+   ```
+   `db:migrate` is the standard non-interactive workflow and applies migration files from `packages/db/migrations/`. For quick local prototyping only, `corepack pnpm --filter @smriti/db db:push` compares the schema to a live database and may prompt interactively.
+4. Start Hono API and Next.js app using PM2:
    ```bash
    pm2 start packages/api/dist/server.js --name "smriti-api"
    pm2 start node_modules/next/dist/bin/next --apps apps/web/node_modules -- name "smriti-web" -- start

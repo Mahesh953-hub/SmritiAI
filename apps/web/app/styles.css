@@ -135,6 +135,16 @@ textarea {
   padding: 16px;
 }
 
+.message.error {
+  border-color: #c95b5b;
+  border-left: 4px solid #e06c75;
+  background: #2b171b;
+}
+
+.message.error .message-meta {
+  color: #ff9b9b;
+}
+
 .message-meta,
 .split {
   justify-content: space-between;
