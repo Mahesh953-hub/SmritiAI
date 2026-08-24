@@ -33,6 +33,7 @@ smriti/
 │   ├── db/                   ← DB clients, schema, migrations
 │   ├── auth/                 ← Auth logic, session handling, encryption
 │   ├── skills/               ← Built-in skills + skill loader/validator
+│   ├── skill-types/           ← Shared skill/agent type declarations (no runtime code)
 │   └── ui/                   ← Shared component library (shadcn base)
 ├── infra/                    ← Docker, deployment configs
 └── docs/                     ← Additional architecture docs

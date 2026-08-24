@@ -1,5 +1,6 @@
 import type { PipelineContext, PipelineEvent, PipelineStageHandler, RetrievedMemoryPreview } from "../types/index.js";
 import { OpenAICompatibleAdapter } from "../model/openai-compatible.js";
+import { isSafeMcpUrl } from "../security/index.js";
 
 abstract class PassThroughStage implements PipelineStageHandler {
   abstract readonly stage: string;
@@ -159,6 +160,11 @@ export class SkillResolver extends PassThroughStage {
     const activeSkills = resolution.active.map((s: any) => s.id);
     const deactivatedSkills = resolution.deactivated.map((d: any) => d.skill.id);
 
+    await onEvent({
+      event: "skills_resolved",
+      data: { active: activeSkills, deactivated: deactivatedSkills }
+    });
+
     return {
       ...context,
       activeSkills,
@@ -210,17 +216,21 @@ export class TokenBudgetManager extends PassThroughStage {
       }
     }
 
+    const tokenBudget = {
+      total: hardLimit,
+      system: systemCost,
+      memory: memoryCost,
+      skills: skillsCost,
+      message: messageCost,
+      reserved: reserve
+    };
+
+    await onEvent({ event: "token_budget", data: tokenBudget });
+
     return {
       ...context,
       retrievedMemories,
-      tokenBudget: {
-        total: hardLimit,
-        system: systemCost,
-        memory: memoryCost,
-        skills: skillsCost,
-        message: messageCost,
-        reserved: reserve
-      }
+      tokenBudget
     };
   }
 }
@@ -286,6 +296,8 @@ export class ModelRouter extends PassThroughStage {
     if (!context.prompt) {
       throw new Error("Prompt not assembled. PromptAssembler stage is required.");
     }
+
+    await onEvent({ event: "stream_start", data: {} });
 
     const config = context.agent.modelConfig;
     let apiKey = process.env.OPENAI_API_KEY ?? "mock-key";
@@ -412,6 +424,10 @@ export class ToolCallInterceptor extends PassThroughStage {
         if (bindings.length > 0 && bindings[0]?.source === "mcp") {
           const manifest = bindings[0].capabilityManifest as { url?: string };
           if (manifest.url) {
+            if (!isSafeMcpUrl(manifest.url)) {
+              throw new Error("MCP server URL is not a public HTTPS address.");
+            }
+
             const response = await fetch(manifest.url, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -618,7 +634,7 @@ function classifyIntent(message: string): PipelineContext["intent"] {
   return "question";
 }
 
-function estimateTokens(text: string): number {
+export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 

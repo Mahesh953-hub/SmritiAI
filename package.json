@@ -5,7 +5,7 @@
   "description": "SmritiAI autonomous agent runtime monorepo.",
   "packageManager": "pnpm@9.15.9",
   "scripts": {
-    "build": "corepack pnpm --filter @smriti/auth --filter @smriti/db --filter @smriti/memory --filter @smriti/cache --filter @smriti/ui build && corepack pnpm --filter @smriti/core build && corepack pnpm --filter @smriti/skills build && corepack pnpm --filter @smriti/mcp --filter @smriti/api --filter @smriti/web --filter @smriti/cli build",
+    "build": "corepack pnpm -r build",
     "typecheck": "corepack pnpm -r typecheck",
     "lint": "corepack pnpm -r lint",
     "dev": "corepack pnpm --filter @smriti/web dev",

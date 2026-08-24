@@ -9,7 +9,10 @@ interface Message {
   content: string;
   tokens?: number;
   activeSkills?: string[];
+  isError?: boolean;
 }
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8787";
 
 const initialSkills = [
   { label: "skill:concise-responder" },
@@ -31,7 +34,7 @@ export default function HomePage() {
   const [activeSkills, setActiveSkills] = useState<string[]>(["skill:concise-responder"]);
   const [retrievedCount, setRetrievedCount] = useState(0);
   const [writtenCount, setWrittenCount] = useState(0);
-  const [toolCalls, setToolCalls] = useState<Array<{ name: string; input?: any; latencyMs?: number }>>([]);
+  const [toolCalls, setToolCalls] = useState<Array<{ name: string; input?: unknown; latencyMs?: number }>>([]);
   const [pipelineTrace] = useState<string[]>([
     "InputProcessor",
     "MemoryRetriever",
@@ -91,7 +94,7 @@ export default function HomePage() {
     setMessages((prev) => [...prev, { role: "user", content: query }]);
 
     try {
-      const res = await fetch("/api/agent/query", {
+      const res = await fetch(`${API_BASE_URL}/api/agent/query`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: query })
@@ -132,7 +135,7 @@ export default function HomePage() {
                 const next = [...prev];
                 const last = next[next.length - 1];
                 if (last && last.role === "assistant") {
-                  last.content += data.text;
+                  next[next.length - 1] = { ...last, content: last.content + data.text };
                 }
                 return next;
               });
@@ -147,23 +150,28 @@ export default function HomePage() {
             } else if (eventType === "tool_call_start") {
               setToolCalls((prev) => [...prev, { name: data.toolName, input: data.input }]);
             } else if (eventType === "tool_call_end") {
-              setToolCalls((prev) => {
-                const next = [...prev];
-                const found = next.find((tc) => tc.name === data.toolName && tc.latencyMs === undefined);
-                if (found) {
-                  found.latencyMs = data.latencyMs;
-                }
-                return next;
-              });
+              setToolCalls((prev) =>
+                prev.map((tc) =>
+                  tc.name === data.toolName && tc.latencyMs === undefined
+                    ? { ...tc, latencyMs: data.latencyMs }
+                    : tc
+                )
+              );
             }
           }
         }
       }
     } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: `Error executing query: ${String(err)}` }
-      ]);
+      const errorMessage = `Error executing query: ${String(err)}`;
+      setMessages((prev) => {
+        const next = [...prev];
+        const last = next[next.length - 1];
+        if (last && last.role === "assistant" && last.content.length === 0) {
+          next[next.length - 1] = { role: "assistant", content: errorMessage, isError: true };
+          return next;
+        }
+        return [...next, { role: "assistant", content: errorMessage, isError: true }];
+      });
     } finally {
       setIsStreaming(false);
     }
@@ -198,7 +206,11 @@ export default function HomePage() {
 
           <div style={{ display: "grid", gap: "16px" }}>
             {messages.map((message, idx) => (
-              <article key={idx} className={`message ${message.role}`}>
+              <article
+                key={idx}
+                className={`message ${message.role}${message.isError ? " error" : ""}`}
+                role={message.isError ? "alert" : undefined}
+              >
                 <div className="message-meta">
                   <span>{message.role === "user" ? "User" : "Smriti"}</span>
                   {message.role === "assistant" && (

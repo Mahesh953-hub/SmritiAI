@@ -1,5 +1,5 @@
 import type { PipelineContext, PipelineEvent, PipelineInput, PipelineStageHandler } from "../types/index.js";
-import { defaultPipelineStages } from "./stages.js";
+import { defaultPipelineStages, estimateTokens } from "./stages.js";
 
 export class SmritiPipeline {
   constructor(private readonly stages: PipelineStageHandler[] = defaultPipelineStages) {}
@@ -9,9 +9,11 @@ export class SmritiPipeline {
     onEvent?: (event: PipelineEvent) => void | Promise<void>
   ): Promise<PipelineContext> {
     let context = createInitialContext(input);
+    const allEvents: PipelineEvent[] = [];
+    const startedAt = Date.now();
 
     const handleEvent = async (event: PipelineEvent) => {
-      context = emit(context, event);
+      allEvents.push(event);
       if (onEvent) {
         await onEvent(event);
       }
@@ -24,18 +26,19 @@ export class SmritiPipeline {
 
     for (const stage of this.stages) {
       context = await stage.run(context, handleEvent);
-      const stageEvent = getStageEvent(context, stage.stage);
-      if (stageEvent !== null) {
-        await handleEvent(stageEvent);
-      }
     }
 
     await handleEvent({
       event: "pipeline_end",
-      data: { tokensIn: context.inputTokens, tokensOut: 0, totalLatencyMs: 0, cacheHit: false }
+      data: {
+        tokensIn: context.inputTokens,
+        tokensOut: estimateTokens(context.responseText),
+        totalLatencyMs: Date.now() - startedAt,
+        cacheHit: false
+      }
     });
 
-    return context;
+    return { ...context, emittedEvents: allEvents };
   }
 }
 
@@ -58,35 +61,4 @@ function createInitialContext(input: PipelineInput): PipelineContext {
     responseText: "",
     emittedEvents: []
   };
-}
-
-function emit(context: PipelineContext, event: PipelineEvent): PipelineContext {
-  return { ...context, emittedEvents: [...context.emittedEvents, event] };
-}
-
-function getStageEvent(context: PipelineContext, stage: string): PipelineEvent | null {
-  if (stage === "MemoryRetriever") {
-    return { event: "memory_retrieved", data: { count: 0, chunks: [] } };
-  }
-
-  if (stage === "SkillResolver") {
-    return {
-      event: "skills_resolved",
-      data: { active: context.activeSkills, deactivated: context.deactivatedSkills }
-    };
-  }
-
-  if (stage === "TokenBudgetManager") {
-    return { event: "token_budget", data: context.tokenBudget };
-  }
-
-  if (stage === "ModelRouter") {
-    return { event: "stream_start", data: {} };
-  }
-
-  if (stage === "MemoryWriter") {
-    return { event: "memory_written", data: { count: 0, importanceScore: 0 } };
-  }
-
-  return null;
 }

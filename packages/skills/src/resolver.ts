@@ -1,9 +1,9 @@
-import type { PipelineContext, Skill, SkillBinding } from "@smriti/core";
+import type { Intent, Skill, SkillBinding } from "@smriti/skill-types";
 
 export interface ResolveSkillsInput {
   skills: Skill[];
   bindings: SkillBinding[];
-  intent: PipelineContext["intent"];
+  intent: Intent;
   message: string;
   hasAttachedFiles: boolean;
   skillBudget: number;
